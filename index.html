@@ -777,8 +777,12 @@
             await new Promise(r => setTimeout(r, 200));
 
             const canvas = await html2canvas(document.getElementById('capture-area'), {
-                scale: 3, useCORS: true,
-                backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-body').trim()
+                scale: 3,
+                useCORS: true,
+                backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-body').trim(),
+                windowWidth: 1000,
+                scrollX: 0,
+                scrollY: 0
             });
             loader.style.display = 'none';
             return isBlob ? new Promise(r => canvas.toBlob(r)) : canvas.toDataURL();
@@ -794,10 +798,28 @@
 
         async function shareWhatsApp() {
             const blob = await capture(true);
-            if (navigator.clipboard) {
-                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                alert('تم نسخ الصورة! قم باللصق في واتساب (Ctrl+V)');
+
+            // For Mobile: Use Native Share API if available
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], 'share.png', { type: 'image/png' })] })) {
+                const file = new File([blob], 'تحديث_الرعايات.png', { type: 'image/png' });
+                try {
+                    await navigator.share({
+                        files: [file],
+                        title: 'تحديث الحالات',
+                        text: 'نموذج دخول مريض جديد'
+                    });
+                } catch (err) {
+                    console.log('Share failed:', err);
+                }
+            } else if (navigator.clipboard && navigator.clipboard.write) {
+                // For Desktop: Fallback to Clipboard
+                const item = new ClipboardItem({ "image/png": blob });
+                await navigator.clipboard.write([item]);
+                alert('✅ تم نسخ الصورة للحافظة!\nقم باللصق (Ctrl+V) في واتساب.');
                 window.open('https://web.whatsapp.com/', '_blank');
+            } else {
+                alert('المتصفح لا يدعم المشاركة المباشرة، سيتم تحميل الصورة بدلاً من ذلك');
+                exportImage();
             }
         }
 
@@ -810,8 +832,12 @@
             await new Promise(r => setTimeout(r, 200));
 
             const canvas = await html2canvas(target, {
-                scale: 2, useCORS: true,
-                backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-body').trim()
+                scale: 2,
+                useCORS: true,
+                backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-body').trim(),
+                windowWidth: 1300,
+                scrollX: 0,
+                scrollY: 0
             });
             loader.style.display = 'none';
             return isBlob ? new Promise(r => canvas.toBlob(r)) : canvas.toDataURL();
@@ -827,10 +853,26 @@
 
         async function shareDashboardWhatsApp() {
             const blob = await captureDashboard(true);
-            if (navigator.clipboard) {
-                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                alert('تم نسخ لوحة الحالات للحافظة! قم باللصق في واتساب (Ctrl+V)');
+
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], 'share.png', { type: 'image/png' })] })) {
+                const file = new File([blob], 'إجمالي_الحالات.png', { type: 'image/png' });
+                try {
+                    await navigator.share({
+                        files: [file],
+                        title: 'تحديث الحالات',
+                        text: 'تقرير إجمالي حالات الرعاية'
+                    });
+                } catch (err) {
+                    console.log('Share failed:', err);
+                }
+            } else if (navigator.clipboard && navigator.clipboard.write) {
+                const item = new ClipboardItem({ "image/png": blob });
+                await navigator.clipboard.write([item]);
+                alert('✅ تم نسخ لوحة الحالات للحافظة!\nقم باللصق (Ctrl+V) في واتساب.');
                 window.open('https://web.whatsapp.com/', '_blank');
+            } else {
+                alert('المتصفح لا يدعم المشاركة المباشرة، سيتم تحميل الصورة بدلاً من ذلك');
+                exportDashboardImage();
             }
         }
 
